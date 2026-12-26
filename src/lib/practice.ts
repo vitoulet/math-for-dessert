@@ -1,3 +1,5 @@
+import { expectedAnswer } from '@/lib/answers'
+
 export type Operation = 'addition' | 'multiplication' | 'division'
 
 export type PracticeCounts = {
@@ -83,12 +85,15 @@ function questionKey(question: Omit<Question, 'id'>): string {
 function makeAddition(selected: number[]): Omit<Question, 'id'> {
   const left = pick(selected)
   const right = pick(selected)
-  return {
-    operation: 'addition',
+  const question = {
+    operation: 'addition' as const,
     left,
     right,
-    answer: left + right,
-    symbol: '+',
+    symbol: '+' as const,
+  }
+  return {
+    ...question,
+    answer: expectedAnswer(question),
   }
 }
 
@@ -98,24 +103,30 @@ function makeMultiplication(tables: number[]): Omit<Question, 'id'> {
   const swap = Math.random() < 0.5
   const left = swap ? other : table
   const right = swap ? table : other
-  return {
-    operation: 'multiplication',
+  const question = {
+    operation: 'multiplication' as const,
     left,
     right,
-    answer: left * right,
-    symbol: '×',
+    symbol: '×' as const,
+  }
+  return {
+    ...question,
+    answer: expectedAnswer(question),
   }
 }
 
 function makeDivision(divisors: number[]): Omit<Question, 'id'> {
   const right = pick(divisors)
-  const answer = randomInt(1, 10)
-  return {
-    operation: 'division',
-    left: right * answer,
+  const quotient = randomInt(1, 10)
+  const question = {
+    operation: 'division' as const,
+    left: right * quotient,
     right,
-    answer,
-    symbol: '÷',
+    symbol: '÷' as const,
+  }
+  return {
+    ...question,
+    answer: expectedAnswer(question),
   }
 }
 

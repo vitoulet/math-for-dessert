@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { CountPicker } from '@/components/CountPicker'
 import { NumberPad } from '@/components/NumberPad'
 import { NumberPicker } from '@/components/NumberPicker'
@@ -26,6 +26,7 @@ import {
   type Question,
   type QuestionResult,
 } from '@/lib/practice'
+import { expectedAnswer, isCorrectAnswer } from '@/lib/answers'
 
 type Screen = 'setup' | 'practice' | 'report'
 type Feedback = 'correct' | 'retry' | 'revealed' | null
@@ -54,6 +55,7 @@ export default function App() {
     null,
   )
   const [showInstallHelp, setShowInstallHelp] = useState(false)
+  const gradedAttempt = useRef<string | null>(null)
 
   const question = questions[index]
   const plannedTotal = totalQuestions(settings.counts)
@@ -97,6 +99,7 @@ export default function App() {
   useEffect(() => {
     if (feedback !== 'correct' && feedback !== 'revealed') return
     const timer = window.setTimeout(() => {
+      gradedAttempt.current = null
       if (index + 1 >= questions.length) {
         setScreen('report')
         setFeedback(null)
@@ -109,7 +112,7 @@ export default function App() {
       setFeedback(null)
     }, feedback === 'correct' ? 900 : 1600)
     return () => window.clearTimeout(timer)
-  }, [feedback, index, questions.length])
+  }, [feedback, index, questions.length, question?.id])
 
   function updateCount(operation: Operation, value: number) {
     setSettings((current) => ({
@@ -134,6 +137,7 @@ export default function App() {
     setAnswer('')
     setFirstWrongAnswer(null)
     setFeedback(null)
+    gradedAttempt.current = null
     setScreen('practice')
   }
 
@@ -147,8 +151,11 @@ export default function App() {
 
   function submitAnswer() {
     if (!question || feedback || answer === '') return
+    const attemptKey = `${question.id}:${attempt}`
+    if (gradedAttempt.current === attemptKey) return
+    gradedAttempt.current = attemptKey
     const numericAnswer = Number(answer)
-    const isCorrect = numericAnswer === question.answer
+    const isCorrect = isCorrectAnswer(numericAnswer, question)
 
     if (isCorrect) {
       setResults((current) => [
@@ -185,6 +192,7 @@ export default function App() {
   }
 
   function retryAfterMiss() {
+    gradedAttempt.current = null
     setFeedback(null)
   }
 
@@ -460,7 +468,7 @@ function PracticeScreen({
       )}
       {feedback === 'revealed' && (
         <p className="rounded-2xl bg-rose-100 px-4 py-3 text-center text-lg font-bold text-rose-800">
-          The answer is {question.answer}.
+          The answer is {expectedAnswer(question)}.
         </p>
       )}
       {!feedback && answer === '' && (
