@@ -161,6 +161,7 @@ export function summarize(results: QuestionResult[]) {
       missed += 1
       bucket.missed += 1
       mistakes += 1
+      bucket.mistakes += 1
     }
   }
 
