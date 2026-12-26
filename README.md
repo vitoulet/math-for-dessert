@@ -4,6 +4,8 @@ Math Practice is an offline web app for primary school children. A child can tra
 
 The app is a Progressive Web App. After the first visit it can be installed from Chrome on Android, or added to the Home Screen on iPhone, and then used without a network connection.
 
+Live site: [https://vitoulet.github.io/math-for-dessert/](https://vitoulet.github.io/math-for-dessert/)
+
 ## Use the app
 
 1. Choose how many additions, multiplications, and divisions to practise.
@@ -36,6 +38,8 @@ npm run preview
 ```
 
 ## Deploy to GitHub Pages
+
+The published site is [https://vitoulet.github.io/math-for-dessert/](https://vitoulet.github.io/math-for-dessert/).
 
 This project uses relative asset paths, so it works as a project site (`https://<user>.github.io/<repo>/`) or as a user site.
 
