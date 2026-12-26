@@ -7,16 +7,17 @@ The app is a Progressive Web App. After the first visit it can be installed from
 ## Use the app
 
 1. Choose how many additions, multiplications, and divisions to practise.
-2. Tap **Start**.
-3. Enter each answer with the number pad, then tap **Check**.
-4. If the first answer is wrong, the child gets one more try. A third try is not offered.
-5. Read the report: wrong answers count as mistakes, including a miss on the second try.
+2. Pick which numbers to exercise. For multiplications, that can be specific tables such as 7 and 9.
+3. Tap **Start**.
+4. Enter each answer with the number pad, then tap **Check**.
+5. If the first answer is wrong, the child gets one more try. A third try is not offered.
+6. Read the report: wrong answers count as mistakes, including a miss on the second try.
 
 Question ranges:
 
-- Additions use numbers from 1 to 20.
-- Multiplications use the 1 to 10 times tables.
-- Divisions are exact, with answers from 1 to 10.
+- Additions use numbers from 1 to 20. At least one addend comes from the numbers you pick.
+- Multiplications use the selected tables, with the other factor from 1 to 10.
+- Divisions are exact: the divisor comes from the selected numbers, and the answer is from 1 to 10.
 
 ## Run locally
 

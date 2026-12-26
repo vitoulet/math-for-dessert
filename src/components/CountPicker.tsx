@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { MAX_PER_OPERATION } from '@/lib/practice'
@@ -8,6 +9,7 @@ type CountPickerProps = {
   hint: string
   value: number
   onChange: (value: number) => void
+  children?: ReactNode
 }
 
 export function CountPicker({
@@ -16,6 +18,7 @@ export function CountPicker({
   hint,
   value,
   onChange,
+  children,
 }: CountPickerProps) {
   return (
     <div className="rounded-2xl border border-blue-100 bg-white p-4 shadow-sm">
@@ -53,6 +56,7 @@ export function CountPicker({
           +
         </Button>
       </div>
+      {children}
     </div>
   )
 }

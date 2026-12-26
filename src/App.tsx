@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CountPicker } from '@/components/CountPicker'
 import { NumberPad } from '@/components/NumberPad'
+import { NumberPicker } from '@/components/NumberPicker'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -10,14 +11,18 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import {
+  ADDITION_NUMBERS,
   OPERATION_LABELS,
+  TABLE_NUMBERS,
   buildSession,
-  loadCounts,
-  saveCounts,
+  canStartSession,
+  loadSettings,
+  missingNumberSelection,
+  saveSettings,
   summarize,
   totalQuestions,
   type Operation,
-  type PracticeCounts,
+  type PracticeSettings,
   type Question,
   type QuestionResult,
 } from '@/lib/practice'
@@ -37,7 +42,7 @@ function isStandaloneApp(): boolean {
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>('setup')
-  const [counts, setCounts] = useState<PracticeCounts>(loadCounts)
+  const [settings, setSettings] = useState<PracticeSettings>(loadSettings)
   const [questions, setQuestions] = useState<Question[]>([])
   const [index, setIndex] = useState(0)
   const [attempt, setAttempt] = useState<1 | 2>(1)
@@ -51,12 +56,13 @@ export default function App() {
   const [showInstallHelp, setShowInstallHelp] = useState(false)
 
   const question = questions[index]
-  const plannedTotal = totalQuestions(counts)
+  const plannedTotal = totalQuestions(settings.counts)
+  const missingNumbers = missingNumberSelection(settings)
   const summary = useMemo(() => summarize(results), [results])
 
   useEffect(() => {
-    saveCounts(counts)
-  }, [counts])
+    saveSettings(settings)
+  }, [settings])
 
   useEffect(() => {
     const onBeforeInstall = (event: Event) => {
@@ -106,12 +112,22 @@ export default function App() {
   }, [feedback, index, questions.length])
 
   function updateCount(operation: Operation, value: number) {
-    setCounts((current) => ({ ...current, [operation]: value }))
+    setSettings((current) => ({
+      ...current,
+      counts: { ...current.counts, [operation]: value },
+    }))
+  }
+
+  function updateNumbers(operation: Operation, numbers: number[]) {
+    setSettings((current) => ({
+      ...current,
+      numbers: { ...current.numbers, [operation]: numbers },
+    }))
   }
 
   function startSession() {
-    if (plannedTotal === 0) return
-    setQuestions(buildSession(counts))
+    if (!canStartSession(settings)) return
+    setQuestions(buildSession(settings))
     setResults([])
     setIndex(0)
     setAttempt(1)
@@ -185,11 +201,13 @@ export default function App() {
     <div className="mx-auto flex min-h-svh w-full max-w-lg flex-col px-4 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))]">
       {screen === 'setup' && (
         <SetupScreen
-          counts={counts}
+          settings={settings}
           plannedTotal={plannedTotal}
+          missingNumbers={missingNumbers}
           canInstall={!isStandaloneApp()}
           showInstallHelp={showInstallHelp}
           onCountChange={updateCount}
+          onNumbersChange={updateNumbers}
           onStart={startSession}
           onInstall={installApp}
         />
@@ -222,22 +240,28 @@ type BeforeInstallPromptEvent = Event & {
 }
 
 function SetupScreen({
-  counts,
+  settings,
   plannedTotal,
+  missingNumbers,
   canInstall,
   showInstallHelp,
   onCountChange,
+  onNumbersChange,
   onStart,
   onInstall,
 }: {
-  counts: PracticeCounts
+  settings: PracticeSettings
   plannedTotal: number
+  missingNumbers: Operation[]
   canInstall: boolean
   showInstallHelp: boolean
   onCountChange: (operation: Operation, value: number) => void
+  onNumbersChange: (operation: Operation, numbers: number[]) => void
   onStart: () => void
   onInstall: () => void
 }) {
+  const startEnabled = canStartSession(settings)
+
   return (
     <div className="flex flex-1 flex-col gap-5">
       <header className="pt-2">
@@ -246,43 +270,74 @@ function SetupScreen({
         </p>
         <h1 className="mt-1 text-4xl font-black text-slate-900">Math Practice</h1>
         <p className="mt-2 text-base text-slate-600">
-          Choose how many additions, multiplications, and divisions to try. Each
-          question has one extra chance if the first answer is wrong.
+          Choose how many questions to try, then pick the numbers to practise.
+          For multiplications, that can be tables such as 7 and 9. Each question
+          has one extra chance if the first answer is wrong.
         </p>
       </header>
 
       <CountPicker
         id="count-addition"
         label="Additions"
-        hint="Numbers from 1 to 20"
-        value={counts.addition}
+        hint="At least one addend comes from the numbers you pick"
+        value={settings.counts.addition}
         onChange={(value) => onCountChange('addition', value)}
-      />
+      >
+        <NumberPicker
+          label="Numbers to add"
+          numbers={ADDITION_NUMBERS}
+          selected={settings.numbers.addition}
+          onChange={(numbers) => onNumbersChange('addition', numbers)}
+        />
+      </CountPicker>
       <CountPicker
         id="count-multiplication"
         label="Multiplications"
-        hint="Times tables from 1 to 10"
-        value={counts.multiplication}
+        hint="Pick the times tables, for example 7 and 9"
+        value={settings.counts.multiplication}
         onChange={(value) => onCountChange('multiplication', value)}
-      />
+      >
+        <NumberPicker
+          label="Tables to practise"
+          numbers={TABLE_NUMBERS}
+          selected={settings.numbers.multiplication}
+          onChange={(numbers) => onNumbersChange('multiplication', numbers)}
+        />
+      </CountPicker>
       <CountPicker
         id="count-division"
         label="Divisions"
-        hint="Exact divisions with answers from 1 to 10"
-        value={counts.division}
+        hint="Exact divisions by the numbers you pick"
+        value={settings.counts.division}
         onChange={(value) => onCountChange('division', value)}
-      />
+      >
+        <NumberPicker
+          label="Divide by"
+          numbers={TABLE_NUMBERS}
+          selected={settings.numbers.division}
+          onChange={(numbers) => onNumbersChange('division', numbers)}
+        />
+      </CountPicker>
 
       {plannedTotal === 0 && (
         <p className="rounded-2xl bg-amber-100 px-4 py-3 text-sm font-medium text-amber-900">
           Pick at least one question to start.
         </p>
       )}
+      {plannedTotal > 0 && missingNumbers.length > 0 && (
+        <p className="rounded-2xl bg-amber-100 px-4 py-3 text-sm font-medium text-amber-900">
+          Pick at least one number for{' '}
+          {missingNumbers
+            .map((operation) => OPERATION_LABELS[operation].toLowerCase())
+            .join(' and ')}
+          .
+        </p>
+      )}
 
       <Button
         type="button"
         className="h-14 rounded-2xl text-lg font-bold"
-        disabled={plannedTotal === 0}
+        disabled={!startEnabled}
         onClick={onStart}
       >
         Start {plannedTotal} {plannedTotal === 1 ? 'question' : 'questions'}

@@ -6,6 +6,17 @@ export type PracticeCounts = {
   division: number
 }
 
+export type PracticeNumbers = {
+  addition: number[]
+  multiplication: number[]
+  division: number[]
+}
+
+export type PracticeSettings = {
+  counts: PracticeCounts
+  numbers: PracticeNumbers
+}
+
 export type Question = {
   id: string
   operation: Operation
@@ -29,8 +40,11 @@ export const OPERATION_LABELS: Record<Operation, string> = {
 }
 
 export const MAX_PER_OPERATION = 20
+export const ADDITION_NUMBERS = range(1, 20)
+export const TABLE_NUMBERS = range(1, 10)
 
-const STORAGE_KEY = 'math-practice-counts'
+const STORAGE_KEY = 'math-practice-settings'
+const LEGACY_COUNTS_KEY = 'math-practice-counts'
 
 export const DEFAULT_COUNTS: PracticeCounts = {
   addition: 5,
@@ -38,17 +52,39 @@ export const DEFAULT_COUNTS: PracticeCounts = {
   division: 5,
 }
 
+export const DEFAULT_NUMBERS: PracticeNumbers = {
+  addition: [...ADDITION_NUMBERS],
+  multiplication: [...TABLE_NUMBERS],
+  division: [...TABLE_NUMBERS],
+}
+
+export const DEFAULT_SETTINGS: PracticeSettings = {
+  counts: DEFAULT_COUNTS,
+  numbers: DEFAULT_NUMBERS,
+}
+
+function range(min: number, max: number): number[] {
+  return Array.from({ length: max - min + 1 }, (_, index) => min + index)
+}
+
 function randomInt(min: number, max: number): number {
   return min + Math.floor(Math.random() * (max - min + 1))
+}
+
+function pick<T>(items: T[]): T {
+  return items[randomInt(0, items.length - 1)]
 }
 
 function questionKey(question: Omit<Question, 'id'>): string {
   return `${question.operation}:${question.left}:${question.right}`
 }
 
-function makeAddition(): Omit<Question, 'id'> {
-  const left = randomInt(1, 20)
-  const right = randomInt(1, 20)
+function makeAddition(selected: number[]): Omit<Question, 'id'> {
+  const focus = pick(selected)
+  const other = randomInt(1, 20)
+  const swap = Math.random() < 0.5
+  const left = swap ? other : focus
+  const right = swap ? focus : other
   return {
     operation: 'addition',
     left,
@@ -58,9 +94,12 @@ function makeAddition(): Omit<Question, 'id'> {
   }
 }
 
-function makeMultiplication(): Omit<Question, 'id'> {
-  const left = randomInt(1, 10)
-  const right = randomInt(1, 10)
+function makeMultiplication(tables: number[]): Omit<Question, 'id'> {
+  const table = pick(tables)
+  const other = randomInt(1, 10)
+  const swap = Math.random() < 0.5
+  const left = swap ? other : table
+  const right = swap ? table : other
   return {
     operation: 'multiplication',
     left,
@@ -70,8 +109,8 @@ function makeMultiplication(): Omit<Question, 'id'> {
   }
 }
 
-function makeDivision(): Omit<Question, 'id'> {
-  const right = randomInt(1, 10)
+function makeDivision(divisors: number[]): Omit<Question, 'id'> {
+  const right = pick(divisors)
   const answer = randomInt(1, 10)
   return {
     operation: 'division',
@@ -82,10 +121,15 @@ function makeDivision(): Omit<Question, 'id'> {
   }
 }
 
-function makeQuestion(operation: Operation): Omit<Question, 'id'> {
-  if (operation === 'addition') return makeAddition()
-  if (operation === 'multiplication') return makeMultiplication()
-  return makeDivision()
+function makeQuestion(
+  operation: Operation,
+  numbers: PracticeNumbers,
+): Omit<Question, 'id'> {
+  if (operation === 'addition') return makeAddition(numbers.addition)
+  if (operation === 'multiplication') {
+    return makeMultiplication(numbers.multiplication)
+  }
+  return makeDivision(numbers.division)
 }
 
 function shuffle<T>(items: T[]): T[] {
@@ -106,22 +150,66 @@ export function clampCount(value: number): number {
   return Math.min(MAX_PER_OPERATION, Math.max(0, Math.round(value)))
 }
 
-export function buildSession(counts: PracticeCounts): Question[] {
+export function sanitizeNumbers(
+  values: unknown,
+  allowed: number[],
+  fallback: number[],
+): number[] {
+  if (!Array.isArray(values)) return [...fallback]
+  const allowedSet = new Set(allowed)
+  const unique = [
+    ...new Set(
+      values
+        .map((value) => Number(value))
+        .filter((value) => allowedSet.has(value)),
+    ),
+  ].sort((a, b) => a - b)
+  return unique
+}
+
+export function missingNumberSelection(settings: PracticeSettings): Operation[] {
+  const missing: Operation[] = []
+  if (settings.counts.addition > 0 && settings.numbers.addition.length === 0) {
+    missing.push('addition')
+  }
+  if (
+    settings.counts.multiplication > 0 &&
+    settings.numbers.multiplication.length === 0
+  ) {
+    missing.push('multiplication')
+  }
+  if (settings.counts.division > 0 && settings.numbers.division.length === 0) {
+    missing.push('division')
+  }
+  return missing
+}
+
+export function canStartSession(settings: PracticeSettings): boolean {
+  return (
+    totalQuestions(settings.counts) > 0 &&
+    missingNumberSelection(settings).length === 0
+  )
+}
+
+export function buildSession(settings: PracticeSettings): Question[] {
   const operations: Operation[] = [
-    ...Array.from({ length: counts.addition }, () => 'addition' as const),
+    ...Array.from({ length: settings.counts.addition }, () => 'addition' as const),
     ...Array.from(
-      { length: counts.multiplication },
+      { length: settings.counts.multiplication },
       () => 'multiplication' as const,
     ),
-    ...Array.from({ length: counts.division }, () => 'division' as const),
+    ...Array.from(
+      { length: settings.counts.division },
+      () => 'division' as const,
+    ),
   ]
 
   const used = new Set<string>()
   const questions = shuffle(operations).map((operation, index) => {
-    let draft = makeQuestion(operation)
+    let draft = makeQuestion(operation, settings.numbers)
     let attempts = 0
     while (used.has(questionKey(draft)) && attempts < 40) {
-      draft = makeQuestion(operation)
+      draft = makeQuestion(operation, settings.numbers)
       attempts += 1
     }
     used.add(questionKey(draft))
@@ -175,23 +263,57 @@ export function summarize(results: QuestionResult[]) {
   }
 }
 
-export function loadCounts(): PracticeCounts {
+export function loadSettings(): PracticeSettings {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return DEFAULT_COUNTS
-    const parsed = JSON.parse(raw) as Partial<PracticeCounts>
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<PracticeSettings>
+      return {
+        counts: {
+          addition: clampCount(parsed.counts?.addition ?? DEFAULT_COUNTS.addition),
+          multiplication: clampCount(
+            parsed.counts?.multiplication ?? DEFAULT_COUNTS.multiplication,
+          ),
+          division: clampCount(parsed.counts?.division ?? DEFAULT_COUNTS.division),
+        },
+        numbers: {
+          addition: sanitizeNumbers(
+            parsed.numbers?.addition,
+            ADDITION_NUMBERS,
+            DEFAULT_NUMBERS.addition,
+          ),
+          multiplication: sanitizeNumbers(
+            parsed.numbers?.multiplication,
+            TABLE_NUMBERS,
+            DEFAULT_NUMBERS.multiplication,
+          ),
+          division: sanitizeNumbers(
+            parsed.numbers?.division,
+            TABLE_NUMBERS,
+            DEFAULT_NUMBERS.division,
+          ),
+        },
+      }
+    }
+
+    const legacy = localStorage.getItem(LEGACY_COUNTS_KEY)
+    if (!legacy) return DEFAULT_SETTINGS
+    const parsed = JSON.parse(legacy) as Partial<PracticeCounts>
     return {
-      addition: clampCount(parsed.addition ?? DEFAULT_COUNTS.addition),
-      multiplication: clampCount(
-        parsed.multiplication ?? DEFAULT_COUNTS.multiplication,
-      ),
-      division: clampCount(parsed.division ?? DEFAULT_COUNTS.division),
+      counts: {
+        addition: clampCount(parsed.addition ?? DEFAULT_COUNTS.addition),
+        multiplication: clampCount(
+          parsed.multiplication ?? DEFAULT_COUNTS.multiplication,
+        ),
+        division: clampCount(parsed.division ?? DEFAULT_COUNTS.division),
+      },
+      numbers: DEFAULT_NUMBERS,
     }
   } catch {
-    return DEFAULT_COUNTS
+    return DEFAULT_SETTINGS
   }
 }
 
-export function saveCounts(counts: PracticeCounts): void {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(counts))
+export function saveSettings(settings: PracticeSettings): void {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(settings))
 }
