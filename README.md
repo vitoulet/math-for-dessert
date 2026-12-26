@@ -17,7 +17,7 @@ Live site: [https://vitoulet.github.io/math-for-dessert/](https://vitoulet.githu
 
 Question ranges:
 
-- Additions use numbers from 1 to 20. At least one addend comes from the numbers you pick.
+- Additions use only the numbers you pick, from 1 to 20. Both addends come from that selection.
 - Multiplications use the selected tables from 1 to 12, with the other factor from 1 to 10.
 - Divisions are exact: the divisor comes from the selected numbers from 1 to 12, and the answer is from 1 to 10.
 

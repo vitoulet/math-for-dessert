@@ -279,7 +279,7 @@ function SetupScreen({
       <CountPicker
         id="count-addition"
         label="Additions"
-        hint="At least one addend comes from the numbers you pick"
+        hint="Both numbers come from the numbers you pick"
         value={settings.counts.addition}
         onChange={(value) => onCountChange('addition', value)}
       >

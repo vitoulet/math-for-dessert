@@ -81,11 +81,8 @@ function questionKey(question: Omit<Question, 'id'>): string {
 }
 
 function makeAddition(selected: number[]): Omit<Question, 'id'> {
-  const focus = pick(selected)
-  const other = randomInt(1, 20)
-  const swap = Math.random() < 0.5
-  const left = swap ? other : focus
-  const right = swap ? focus : other
+  const left = pick(selected)
+  const right = pick(selected)
   return {
     operation: 'addition',
     left,
