@@ -41,7 +41,9 @@ This project uses relative asset paths, so it works as a project site (`https://
 
 1. Push the repository to GitHub.
 2. In the repository settings, open **Pages** and set the source to **GitHub Actions**.
-3. The workflow in `.github/workflows/deploy.yml` builds the app and publishes the `dist` folder.
+3. The workflow in `.github/workflows/deploy.yml` builds the app and publishes the `dist` folder, using the same Pages deploy steps as the training-tracker site.
+
+GitHub Pages must be enabled before the first deploy. If it is off, the workflow fails with a Pages site not found error.
 
 The first online visit caches the app. After that, the installed app can open offline.
 
