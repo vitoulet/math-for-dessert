@@ -11,7 +11,7 @@ Live site: [https://vitoulet.github.io/math-for-dessert/](https://vitoulet.githu
 1. Choose how many additions, multiplications, and divisions to practise.
 2. Pick which numbers to exercise. For multiplications, that can be specific tables such as 7 and 9.
 3. Tap **Start**.
-4. Enter each answer with the number pad, then tap **Check**.
+4. Enter each answer with the number pad, then tap **Check**. The app checks that answer against the question on screen.
 5. If the first answer is wrong, the child gets one more try. A third try is not offered.
 6. Read the report: wrong answers count as mistakes, including a miss on the second try.
 
