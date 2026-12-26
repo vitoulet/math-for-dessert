@@ -41,7 +41,8 @@ export const OPERATION_LABELS: Record<Operation, string> = {
 
 export const MAX_PER_OPERATION = 20
 export const ADDITION_NUMBERS = range(1, 20)
-export const TABLE_NUMBERS = range(1, 10)
+export const TABLE_NUMBERS = range(1, 12)
+const PREVIOUS_TABLE_NUMBERS = range(1, 10)
 
 const STORAGE_KEY = 'math-practice-settings'
 const LEGACY_COUNTS_KEY = 'math-practice-counts'
@@ -148,6 +149,16 @@ export function totalQuestions(counts: PracticeCounts): number {
 export function clampCount(value: number): number {
   if (!Number.isFinite(value)) return 0
   return Math.min(MAX_PER_OPERATION, Math.max(0, Math.round(value)))
+}
+
+function expandPreviousAllTables(selected: number[]): number[] {
+  if (
+    selected.length === PREVIOUS_TABLE_NUMBERS.length &&
+    PREVIOUS_TABLE_NUMBERS.every((value, index) => selected[index] === value)
+  ) {
+    return [...TABLE_NUMBERS]
+  }
+  return selected
 }
 
 export function sanitizeNumbers(
@@ -282,15 +293,19 @@ export function loadSettings(): PracticeSettings {
             ADDITION_NUMBERS,
             DEFAULT_NUMBERS.addition,
           ),
-          multiplication: sanitizeNumbers(
-            parsed.numbers?.multiplication,
-            TABLE_NUMBERS,
-            DEFAULT_NUMBERS.multiplication,
+          multiplication: expandPreviousAllTables(
+            sanitizeNumbers(
+              parsed.numbers?.multiplication,
+              TABLE_NUMBERS,
+              DEFAULT_NUMBERS.multiplication,
+            ),
           ),
-          division: sanitizeNumbers(
-            parsed.numbers?.division,
-            TABLE_NUMBERS,
-            DEFAULT_NUMBERS.division,
+          division: expandPreviousAllTables(
+            sanitizeNumbers(
+              parsed.numbers?.division,
+              TABLE_NUMBERS,
+              DEFAULT_NUMBERS.division,
+            ),
           ),
         },
       }
